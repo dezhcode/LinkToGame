@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1210">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>LinkToGame</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./play.js"></script>
+</head>
+<body class="playing">
+  <main class="shell shortcut-shell" id="shortcut" hidden>
+    <div class="shortcut-card">
+      <img id="shortcut-icon" class="app-icon" alt="" width="72" height="72">
+      <h1 id="shortcut-name" dir="auto"></h1>
+      <button class="primary" id="install-shortcut" type="button" hidden>افزودن به صفحهٔ اصلی</button>
+      <p class="status" id="install-help" role="status" hidden></p>
+      <div class="shortcut-links">
+        <a id="external-link" href="#" hidden>باز کردن لینک در مرورگر</a>
+        <a href="./" id="back">بازگشت به برنامه‌ها</a>
+      </div>
+    </div>
+  </main>
+  <div class="viewer" id="viewer" hidden></div>
+</body>
+</html>

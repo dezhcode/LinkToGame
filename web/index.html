@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>LinkToGame</title>
+  <link rel="icon" href="./icons/default-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./home.js"></script>
+</head>
+<body>
+  <main class="shell" id="home">
+    <header class="top">
+      <a class="brand" href="./" aria-label="صفحهٔ اصلی LinkToGame">
+        <img src="./icons/default-192.png" alt="" width="40" height="40">
+        <span dir="ltr">LinkToGame</span>
+      </a>
+    </header>
+    <section aria-labelledby="library-title">
+      <div class="section-heading">
+        <h1 id="library-title">برنامه‌های من</h1>
+        <button class="primary" id="add" type="button" disabled>
+          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          افزودن برنامه
+        </button>
+      </div>
+      <p class="status" id="status" role="status" hidden></p>
+      <div class="empty" id="empty" hidden>
+        <svg class="symbol empty-art" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M8 13.5l-1 1a3.54 3.54 0 005 5l4-4a3.54 3.54 0 00-1-5.7m1 0 1-1a3.54 3.54 0 00-5-5l-4 4a3.54 3.54 0 001 5.7m.5 1 5-5"/>
+        </svg>
+        <h2>هنوز برنامه‌ای اضافه نکردی</h2>
+        <p>لینک بازی یا سایتت را اضافه کن تا از همین‌جا بازش کنی.</p>
+      </div>
+      <ul class="app-list" id="apps" aria-label="برنامه‌های ذخیره‌شده"></ul>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="app-form">
+      <div class="section-heading editor-heading">
+        <h2 id="editor-title">افزودن برنامه</h2>
+        <button type="button" class="icon-button" id="cancel" aria-label="بستن">
+          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <label for="app-name">نام برنامه</label>
+      <input id="app-name" name="name" required maxlength="48" dir="auto" autocomplete="off">
+      <label for="app-url">لینک</label>
+      <input id="app-url" name="url" type="url" inputmode="url" dir="ltr" required placeholder="https://example.com" autocomplete="url">
+      <label for="app-icon">آیکن دلخواه <span class="muted">(اختیاری)</span></label>
+      <div class="icon-picker">
+        <img id="icon-preview" class="app-icon" src="./icons/default-192.png" alt="" width="52" height="52">
+        <input id="app-icon" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/avif">
+        <button class="secondary reset-icon" id="reset-icon" type="button" hidden>پیش‌فرض</button>
+      </div>
+      <p class="error" id="form-error" role="alert" hidden></p>
+      <button class="primary save" type="submit">ذخیره</button>
+    </form>
+  </dialog>
+
+  <section class="viewer" id="viewer" aria-label="اجرای برنامه" hidden></section>
+
+  <template id="app-template">
+    <li class="app-card">
+      <div class="app-details">
+        <img class="app-icon" alt="" width="56" height="56">
+        <div class="app-copy">
+          <h2 class="app-name" dir="auto"></h2>
+          <span class="app-domain" dir="ltr"></span>
+        </div>
+      </div>
+      <div class="app-actions">
+        <button class="primary run" type="button">
+          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg>
+          اجرا
+        </button>
+        <button class="secondary install" type="button">
+          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v10m-4-4 4 4 4-4M5 17v3h14v-3"/></svg>
+          افزودن به صفحهٔ اصلی
+        </button>
+        <button class="icon-button edit" type="button" title="ویرایش">
+          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3M5 19l.8-3.8L16.2 4.8a2.1 2.1 0 013 3L8.8 18.2z"/></svg>
+        </button>
+      </div>
+    </li>
+  </template>
+  <noscript>برای اجرای LinkToGame، جاوااسکریپت مرورگر را روشن کن.</noscript>
+</body>
+</html>

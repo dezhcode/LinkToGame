@@ -1,0 +1,37 @@
+name: Deploy LinkToGame
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Rust and WebAssembly target
+        run: |
+          rustup update stable --no-self-update
+          rustup target add --toolchain stable wasm32-unknown-unknown
+      - name: Install wasm-bindgen CLI
+        run: cargo +stable install wasm-bindgen-cli --version 0.2.114 --locked
+      - name: Build
+        run: rustup run stable ./scripts/build.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
