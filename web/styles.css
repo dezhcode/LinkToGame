@@ -35,7 +35,7 @@ h1 { font-size: clamp(1.3rem, 4.5vw, 1.8rem); line-height: 1.35; }
 h2 { font-size: 1.04rem; }
 .symbol { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-.primary, .secondary, .icon-button {
+.primary, .secondary, .icon-button, .danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,9 +51,13 @@ h2 { font-size: 1.04rem; }
 
 .primary { background: var(--accent); color: white; }
 .primary:hover { background: #10432e; }
+.danger { background: #9b2d27; color: white; }
+.danger:hover { background: #7d201b; }
 .secondary, .icon-button { background: var(--paper); border-color: var(--line); color: var(--accent); }
 .secondary:hover, .icon-button:hover { background: #edf5ee; }
 .icon-button { min-width: 44px; padding: 0; }
+.remove { color: #9b2d27; }
+.remove:hover { background: #fff1ef; }
 .empty { margin-block-start: 19px; padding: 47px 18px; text-align: center; border: 1px dashed #b9cabd; border-radius: 18px; }
 .empty-art { width: 48px; height: 48px; margin-block-end: 13px; padding: 10px; border-radius: 14px; background: #e1eee4; color: var(--accent); }
 .empty p, .status, .muted { color: var(--muted); }
@@ -61,12 +65,14 @@ h2 { font-size: 1.04rem; }
 .status { margin-block: 12px; line-height: 1.65; font-size: .92rem; }
 .app-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
 .app-card { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
+.app-summary { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .app-details { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .app-icon { display: block; object-fit: cover; border-radius: 14px; background: #e1eee4; flex: none; }
 .app-copy { min-width: 0; }
 .app-name, .app-domain { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start; }
 .app-domain { color: var(--muted); font-size: .82rem; text-align: right; margin-block-start: 2px; }
-.app-actions { display: flex; flex: none; flex-wrap: wrap; gap: 6px; }
+.app-actions, .app-tools { display: flex; flex: none; gap: 6px; }
+.app-actions { flex-wrap: wrap; }
 
 dialog { width: min(420px, calc(100% - 28px)); border: 1px solid var(--line); border-radius: 18px; padding: 20px; color: var(--text); background: var(--paper); }
 dialog::backdrop { background: #101e16a6; }
@@ -78,6 +84,8 @@ input[type=file] { min-width: 0; flex: 1 1 157px; color: var(--muted); font-size
 input::file-selector-button { margin-inline-end: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; color: var(--text); background: #f5f7f4; cursor: pointer; }
 .error { margin-block-start: 9px; color: #a62922; font-size: .86rem; }
 .save { width: 100%; margin-block-start: 18px; }
+#removal-description { margin-block: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }
 
 .playing, .viewer, .viewer::backdrop { background: #0b1210; }
 .viewer { position: fixed; inset: 0; z-index: 2; }
@@ -88,7 +96,7 @@ input::file-selector-button { margin-inline-end: 6px; border: 1px solid var(--li
 .shortcut-card h1 { margin-block-end: 16px; overflow-wrap: anywhere; }
 .shortcut-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 15px; margin-block-start: 14px; font-size: .85rem; }
 
-@media (max-width: 530px) {
+@media (max-width: 570px) {
   .top { margin-block-end: 27px; }
   .app-card { flex-direction: column; align-items: stretch; gap: 11px; }
   .app-actions .install { flex: 1; }

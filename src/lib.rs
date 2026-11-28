@@ -11,6 +11,13 @@ struct App {
     icon: String,
 }
 
+#[derive(Default, Deserialize, Serialize)]
+struct Library {
+    apps: Vec<App>,
+    #[serde(default)]
+    removed: Vec<String>,
+}
+
 fn valid_id(id: &str) -> bool {
     id.len() == 36
         && id.bytes().enumerate().all(|(index, byte)| {
@@ -36,17 +43,36 @@ pub fn normalize_url(input: &str) -> Result<String, String> {
     Ok(url.into())
 }
 
-fn read_apps(raw: &str) -> Vec<App> {
-    serde_json::from_str::<Vec<App>>(raw)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|app| valid_id(&app.id) && normalize_url(&app.url).is_ok())
-        .collect()
+fn library(raw: &str) -> Library {
+    let mut state = serde_json::from_str::<Library>(raw).unwrap_or_else(|_| Library {
+        apps: serde_json::from_str::<Vec<App>>(raw).unwrap_or_default(),
+        removed: Vec::new(),
+    });
+    state
+        .apps
+        .retain(|app| valid_id(&app.id) && normalize_url(&app.url).is_ok());
+    state
 }
 
 #[wasm_bindgen]
 pub fn read_library(raw: &str) -> String {
-    json!(read_apps(raw)).to_string()
+    json!(library(raw).apps).to_string()
+}
+
+#[wasm_bindgen]
+pub fn remove_app(raw: &str, id: &str) -> String {
+    let mut state = library(raw);
+    let original_count = state.apps.len();
+    state.apps.retain(|app| app.id != id);
+    if state.apps.len() < original_count && !state.removed.iter().any(|removed| removed == id) {
+        state.removed.push(id.to_owned());
+    }
+    json!(state).to_string()
+}
+
+#[wasm_bindgen]
+pub fn is_removed(raw: &str, id: &str) -> bool {
+    library(raw).removed.iter().any(|removed| removed == id)
 }
 
 #[wasm_bindgen]
@@ -62,19 +88,22 @@ pub fn save_app(raw: &str, id: &str, name: &str, url: &str, icon: &str) -> Resul
         url: normalize_url(url)?,
         icon: icon.to_owned(),
     };
-    let mut apps = read_apps(raw);
-    if let Some(existing) = apps.iter_mut().find(|saved| saved.id == id) {
+    let mut state = library(raw);
+    if state.removed.iter().any(|removed| removed == id) {
+        return Err("این برنامه حذف شده است. لینک را به‌عنوان برنامهٔ جدید اضافه کن.".to_owned());
+    }
+    if let Some(existing) = state.apps.iter_mut().find(|saved| saved.id == id) {
         *existing = app;
     } else {
-        apps.insert(0, app);
+        state.apps.insert(0, app);
     }
 
-    Ok(json!(apps).to_string())
+    Ok(json!(state).to_string())
 }
 
 #[wasm_bindgen]
 pub fn shortcut_manifest(raw: &str, id: &str, start_url: &str, revision: &str) -> Option<String> {
-    let app = read_apps(raw).into_iter().find(|app| app.id == id)?;
+    let app = library(raw).apps.into_iter().find(|app| app.id == id)?;
     let has_custom_icon = !app.icon.is_empty();
     let icons = [192, 512].map(|size| {
         let src = if has_custom_icon {
@@ -116,7 +145,7 @@ mod tests {
         let raw = save_app("[]", FIRST, " بازی اول ", "https://example.com/a", "").unwrap();
         let raw = save_app(&raw, SECOND, "دوم", "https://example.com/b", "").unwrap();
         let raw = save_app(&raw, FIRST, "نام تازه", "https://example.com/c", "icon").unwrap();
-        let saved = read_apps(&raw);
+        let saved = library(&raw).apps;
         assert_eq!(saved.len(), 2);
         assert_eq!(saved[0].id, SECOND);
         assert_eq!(saved[1].id, FIRST);
@@ -133,6 +162,22 @@ mod tests {
             manifest["icons"][1]["src"],
             format!("./icons/app-512.png?app={FIRST}&v=2")
         );
+    }
+
+    #[test]
+    fn deletion_migrates_the_legacy_list_and_disables_the_old_shortcut() {
+        let legacy = json!([
+            {"id": FIRST, "name": "اول", "url": "https://example.com/a", "icon": ""},
+            {"id": SECOND, "name": "دوم", "url": "https://example.com/b", "icon": ""}
+        ])
+        .to_string();
+        let raw = remove_app(&legacy, FIRST);
+        assert_eq!(remove_app(&raw, FIRST), raw);
+        assert!(is_removed(&raw, FIRST));
+        assert!(!is_removed(&raw, SECOND));
+        assert_eq!(library(&raw).apps[0].id, SECOND);
+        assert!(shortcut_manifest(&raw, FIRST, "./play.html", "1").is_none());
+        assert!(save_app(&raw, FIRST, "اول", "https://example.com/c", "").is_err());
     }
 
     #[test]

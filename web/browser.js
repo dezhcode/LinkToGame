@@ -1,10 +1,13 @@
-import init, { normalize_url, read_library, save_app, shortcut_manifest } from "./wasm/link_to_game.js";
+import init, { is_removed, normalize_url, read_library, remove_app, save_app, shortcut_manifest } from "./wasm/link_to_game.js";
 
 export const core = init();
-export { normalize_url, read_library, save_app };
+export { is_removed, normalize_url, read_library, remove_app, save_app };
 export const defaultIcon = "./icons/default-192.png";
 const storageKey = "link-to-game.library.v1";
 const shortcutCache = "link-to-game.shortcuts:" + new URL("./", import.meta.url).pathname;
+export const android = location.origin === "https://appassets.androidplatform.net"
+  ? window.LinkToGameAndroid
+  : undefined;
 
 export function rawLibrary() {
   return localStorage.getItem(storageKey) ?? "[]";
@@ -127,4 +130,13 @@ export async function publishShortcut(raw, app) {
       await cache.delete(previous);
     }
   }
+}
+
+export async function clearShortcut(id) {
+  if (!(await caches.has(shortcutCache))) return;
+  const cache = await caches.open(shortcutCache);
+  const resources = await cache.keys();
+  await Promise.all(resources
+    .filter((request) => new URL(request.url).searchParams.get("app") === id)
+    .map((request) => cache.delete(request)));
 }

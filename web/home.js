@@ -1,11 +1,13 @@
 import {
-  $, core, defaultIcon, message, publishShortcut, rawLibrary,
-  readIcon, read_library, save_app, showSite, startUrl, storeLibrary,
+  $, android, clearShortcut, core, defaultIcon, is_removed, message, publishShortcut, rawLibrary,
+  readIcon, read_library, remove_app, save_app, showSite, startUrl, storeLibrary,
 } from "./browser.js";
 
 const home = $("#home");
 const apps = $("#apps");
 const editor = $("#editor");
+const removal = $("#removal");
+const confirmRemoval = $("#removal-form button[type=submit]");
 const nameField = $("#app-name");
 const urlField = $("#app-url");
 const iconField = $("#app-icon");
@@ -15,6 +17,7 @@ const viewer = $("#viewer");
 const status = $("#status");
 
 let editing;
+let deleting;
 let icon = "";
 let readingIcon = false;
 let iconChange = 0;
@@ -37,6 +40,14 @@ function render() {
     const edit = card.querySelector(".edit");
     edit.setAttribute("aria-label", "ویرایش " + app.name);
     edit.addEventListener("click", () => openEditor(app));
+    const remove = card.querySelector(".remove");
+    remove.setAttribute("aria-label", "حذف " + app.name);
+    remove.addEventListener("click", () => {
+      deleting = app.id;
+      $("#removal-name").textContent = app.name;
+      message($("#removal-error"), "");
+      removal.showModal();
+    });
     const install = card.querySelector(".install");
     install.addEventListener("click", () => prepareInstall(app, install));
     return card;
@@ -70,7 +81,15 @@ async function prepareInstall(app, button) {
     const raw = rawLibrary();
     const latest = JSON.parse(read_library(raw)).find(({ id }) => id === app.id);
     if (!latest) return;
+    if (android) {
+      android.pin(latest.id, latest.name, latest.icon);
+      return;
+    }
     await publishShortcut(raw, latest);
+    if (is_removed(rawLibrary(), latest.id)) {
+      await clearShortcut(latest.id);
+      return;
+    }
     const url = new URL(startUrl(latest), location.href);
     url.searchParams.set("install", "1");
     location.assign(url);
@@ -97,6 +116,10 @@ function closeViewer() {
 }
 
 function run(app) {
+  if (android) {
+    android.open(app.url);
+    return;
+  }
   history.pushState({ linkToGame: app.id }, "", "#run-" + app.id);
   showViewer(app);
   viewer.requestFullscreen?.().catch(() => {});
@@ -112,6 +135,25 @@ function syncViewer() {
 
 $("#add").addEventListener("click", () => openEditor());
 $("#cancel").addEventListener("click", () => editor.close());
+$("#removal-cancel").addEventListener("click", () => removal.close());
+
+$("#removal-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const id = deleting;
+  try {
+    storeLibrary(remove_app(rawLibrary(), id));
+  } catch {
+    message($("#removal-error"), "حذف برنامه انجام نشد. دوباره امتحان کن.");
+    return;
+  }
+  confirmRemoval.disabled = true;
+  if (android) android.disable(id);
+  else await clearShortcut(id).catch(() => {});
+  confirmRemoval.disabled = false;
+  removal.close();
+  render();
+  message(status, "برنامه حذف شد.");
+});
 
 resetIcon.addEventListener("click", () => {
   iconChange++;
@@ -153,6 +195,7 @@ $("#app-form").addEventListener("submit", (event) => {
   try {
     const id = editing?.id ?? crypto.randomUUID();
     storeLibrary(save_app(rawLibrary(), id, nameField.value, urlField.value, icon));
+    if (android && editing) android.refresh(id, nameField.value.trim(), icon);
     editor.close();
     message(status, "");
     render();
@@ -175,6 +218,10 @@ try {
   render();
   syncViewer();
   $("#add").disabled = false;
+  if (android) {
+    window.linkToGameUrl = (id) => listApps().find((app) => app.id === id)?.url ?? null;
+    android.ready();
+  }
   window.addEventListener("popstate", syncViewer);
   window.addEventListener("storage", render);
 } catch {

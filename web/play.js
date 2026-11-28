@@ -1,4 +1,4 @@
-import { $, core, defaultIcon, manifestUrl, message, normalize_url, rawLibrary, read_library, showSite, startUrl } from "./browser.js";
+import { $, core, defaultIcon, is_removed, manifestUrl, message, normalize_url, rawLibrary, read_library, showSite, startUrl } from "./browser.js";
 
 const shortcut = $("#shortcut");
 const installButton = $("#install-shortcut");
@@ -48,11 +48,11 @@ installButton.addEventListener("click", async () => {
   }
 });
 
-function getApp() {
+function storedLibrary() {
   try {
-    return JSON.parse(read_library(rawLibrary())).find((app) => app.id === id);
+    return rawLibrary();
   } catch {
-    return undefined;
+    return "[]";
   }
 }
 
@@ -97,13 +97,18 @@ function showError(error) {
 
 try {
   await core;
-  const app = getApp();
-  const target = app?.url ?? fallbackUrl();
-  if (app) setMetadata(app);
+  const raw = storedLibrary();
+  if (id && is_removed(raw, id)) {
+    showError("این برنامه حذف شده است. می‌توانی میانبرش را از صفحهٔ اصلی گوشی برداری.");
+  } else {
+    const app = JSON.parse(read_library(raw)).find((entry) => entry.id === id);
+    const target = app?.url ?? fallbackUrl();
+    if (app) setMetadata(app);
 
-  if (app && params.get("install") === "1" && !installed) showInstall(app);
-  else if (target) showSite($("#viewer"), target, app?.name ?? "اجرای لینک");
-  else showError("به صفحهٔ برنامه‌ها برگرد و دوباره لینک را باز کن.");
+    if (app && params.get("install") === "1" && !installed) showInstall(app);
+    else if (target) showSite($("#viewer"), target, app?.name ?? "اجرای لینک");
+    else showError("به صفحهٔ برنامه‌ها برگرد و دوباره لینک را باز کن.");
+  }
 } catch {
   showError("صفحه آماده نشد. دوباره بارگیری کن.");
 }

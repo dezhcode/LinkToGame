@@ -60,15 +60,37 @@
     </form>
   </dialog>
 
+  <dialog id="removal" aria-labelledby="removal-title" aria-describedby="removal-description">
+    <form id="removal-form">
+      <h2 id="removal-title">حذف برنامه</h2>
+      <p id="removal-description">«<bdi id="removal-name"></bdi>» از فهرست حذف شود؟</p>
+      <p class="error" id="removal-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="secondary" id="removal-cancel" type="button" autofocus>انصراف</button>
+        <button class="danger" type="submit">حذف برنامه</button>
+      </div>
+    </form>
+  </dialog>
+
   <section class="viewer" id="viewer" aria-label="اجرای برنامه" hidden></section>
 
   <template id="app-template">
     <li class="app-card">
-      <div class="app-details">
-        <img class="app-icon" alt="" width="56" height="56">
-        <div class="app-copy">
-          <h2 class="app-name" dir="auto"></h2>
-          <span class="app-domain" dir="ltr"></span>
+      <div class="app-summary">
+        <div class="app-details">
+          <img class="app-icon" alt="" width="56" height="56">
+          <div class="app-copy">
+            <h2 class="app-name" dir="auto"></h2>
+            <span class="app-domain" dir="ltr"></span>
+          </div>
+        </div>
+        <div class="app-tools">
+          <button class="icon-button edit" type="button" title="ویرایش">
+            <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3M5 19l.8-3.8L16.2 4.8a2.1 2.1 0 013 3L8.8 18.2z"/></svg>
+          </button>
+          <button class="icon-button remove" type="button" title="حذف">
+            <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
+          </button>
         </div>
       </div>
       <div class="app-actions">
@@ -79,9 +101,6 @@
         <button class="secondary install" type="button">
           <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v10m-4-4 4 4 4-4M5 17v3h14v-3"/></svg>
           افزودن به صفحهٔ اصلی
-        </button>
-        <button class="icon-button edit" type="button" title="ویرایش">
-          <svg class="symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3M5 19l.8-3.8L16.2 4.8a2.1 2.1 0 013 3L8.8 18.2z"/></svg>
         </button>
       </div>
     </li>
