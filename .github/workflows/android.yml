@@ -1,0 +1,97 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android.yml'
+      - 'android/**'
+      - 'scripts/build*.sh'
+      - 'src/**'
+      - 'web/**'
+      - 'Cargo.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      filename: ${{ steps.package.outputs.filename }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust and WebAssembly target
+        run: |
+          rustup update stable --no-self-update
+          rustup target add --toolchain stable wasm32-unknown-unknown
+      - name: Install wasm-bindgen CLI
+        run: |
+          archive=wasm-bindgen-0.2.114-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.114/$archive" \
+            --output "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP"
+          printf '%s  %s\n' ce21be002bdbc22ede2a5cf250cb801d2106956fc3c529c75d9452729db3490c "$archive" | sha256sum --check
+          mkdir -p wasm-bindgen-bin
+          tar -xzf "$archive" -C wasm-bindgen-bin --strip-components=1 --wildcards '*/wasm-bindgen'
+          printf '%s\n' "$RUNNER_TEMP/wasm-bindgen-bin" >> "$GITHUB_PATH"
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          javac -version
+      - name: Test Rust code
+        run: cargo +stable test --locked
+      - name: Build and verify Android APK
+        id: package
+        run: |
+          apk="$(rustup run stable ./scripts/build-android.sh)"
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          tools="$sdk/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/zipalign" -c 4 "$apk"
+          version="$("$tools/aapt2" dump badging "$apk" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          filename="$(basename "$apk")"
+          test "$filename" = "LinkToGame-$version.apk"
+          printf 'version=%s\nfilename=%s\n' "$version" "$filename" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinkToGame-Android
+          path: android-build/${{ steps.package.outputs.filename }}
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: android-release-${{ needs.build.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LinkToGame-Android
+      - name: Publish APK for this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          APK: ${{ needs.build.outputs.filename }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" --json url --jq .url; then
+            printf '%s\n' 'This version already has a release. The new build is available in Actions artifacts.'
+            exit 0
+          fi
+          gh release create "$tag" "$APK" --target "$GITHUB_SHA" --title "LinkToGame $VERSION" \
+            --notes "Debug-signed APK built by GitHub Actions from commit $GITHUB_SHA. Requires Android 8 or later."
